@@ -2,6 +2,10 @@
 
 Checklist de pendientes para ir tackleando. Borrar este archivo cuando se vacíe.
 
+## VPS
+
+- [ ] **Docker aislado por usuario en el VPS 91.98.23.236** (pedido por el user, 2026-12-02; la misma tarea está en los TODO de crm, laforja.dev, poligiros, vueltoAppEmpresas y vueltoApp: coordinar, es una sola migración). Hoy los usuarios `deploy-crm`, `deploy-laforja`, `deploy-poligiros` y `deploy-vueltoAppEmpresas` están en el grupo `docker` y comparten el daemon de root (`/var/run/docker.sock`, 23 contenedores), lo que equivale a root: cualquiera ve, para o hace `exec` en los contenedores de los otros proyectos, lee sus secretos con `docker inspect` y monta cualquier carpeta del host (claves age, `.env`, bases). Además laforja corre desde `/opt/laforja` y vueltoApp y n8n desde `/root`. Plan: Docker rootless por usuario (`uidmap` + `dockerd-rootless-setuptool.sh`, `loginctl enable-linger`, `DOCKER_HOST` a su socket), migrar cada stack de compose con sus volúmenes, pasar los stacks de `/root` y `/opt` a un usuario propio y sacar a todos del grupo `docker`. Necesita root y downtime por proyecto; después, rotar los secretos que estuvieron expuestos.
+
 ## De `fixes.md` (previo)
 
 - [x] **Supervisor "Tareas a revisar": filtro Tipo + quitar header intermedio.**
