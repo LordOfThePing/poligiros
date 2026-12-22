@@ -11,7 +11,7 @@ import { generateAnclasInsight, generateTableroIdeas } from "../lib/ai.js"
 import { latestTableroIdea, latestObjetivoData } from "./client.js"
 import { getCoachAccess } from "../lib/cohort.js"
 import { latestCoachTestResult, duplaFeedback } from "../lib/duplaTest.js"
-import { getSettings, daysFromNow } from "../lib/settings.js"
+import { getSettings, daysFromNowOrNull } from "../lib/settings.js"
 import { notifyTarget } from "../lib/notify.js"
 import { isR2Configured, uploadToR2, deleteFromR2 } from "../lib/r2.js"
 import { applyPostReviewEdit, PostReviewEditError } from "../lib/postReviewEdit.js"
@@ -162,8 +162,10 @@ student.post("/clients/:id/assign", async (c) => {
   const accessToken = randomBytes(32).toString("base64url")
   const now = new Date()
   const settings = await getSettings()
-  const completeBy = daysFromNow(settings.testCompleteDays, now)
-  const resultsViewableUntil = daysFromNow(settings.testResultsDays, now)
+  // 0 days = ilimitado — the state machine already treats a null deadline as
+  // "no expiry".
+  const completeBy = daysFromNowOrNull(settings.testCompleteDays, now)
+  const resultsViewableUntil = daysFromNowOrNull(settings.testResultsDays, now)
 
   const assignment = await prisma.testAssignment.upsert({
     where: { testId_clientId: { testId, clientId: id } },
@@ -234,7 +236,7 @@ student.post("/assignments/:id/resend", async (c) => {
 
   const accessToken = randomBytes(32).toString("base64url")
   const { testCompleteDays } = await getSettings()
-  const completeBy = daysFromNow(testCompleteDays)
+  const completeBy = daysFromNowOrNull(testCompleteDays)
 
   const updated = await prisma.testAssignment.update({
     where: { id },
@@ -263,7 +265,7 @@ student.post("/assignments/:id/resend", async (c) => {
     })
     .catch(() => {})
 
-  return c.json({ link })
+  return c.json({ link, completeBy })
 })
 
 /* ─────────────────────────────────────────

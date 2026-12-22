@@ -156,13 +156,15 @@ export async function sendTestAssignedToClient(
   testName: string,
   testConsigna: string,
   magicLink: string,
-  completeBy: Date
+  completeBy: Date | null
 ): Promise<boolean> {
-  const deadline = completeBy.toLocaleDateString("es-AR", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  })
+  const deadlineLine = completeBy
+    ? `<p>Tenés tiempo hasta el <strong>${completeBy.toLocaleDateString("es-AR", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      })}</strong>.</p>`
+    : `<p>El enlace no tiene fecha de vencimiento.</p>`
   const consignaBlock = testConsigna?.trim()
     ? `<p><strong>De qué se trata:</strong></p><p>${escapeHtml(testConsigna).replace(/\n+/g, "</p><p>")}</p>`
     : ""
@@ -172,7 +174,7 @@ export async function sendTestAssignedToClient(
       ${consignaBlock}
       <p>Entrá desde este enlace — es personal, no hace falta usuario ni contraseña:</p>
       <p><a href="${magicLink}">${magicLink}</a></p>
-      <p>Tenés tiempo hasta el <strong>${deadline}</strong>.</p>
+      ${deadlineLine}
     `)
 }
 

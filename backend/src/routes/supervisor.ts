@@ -14,7 +14,7 @@ import {
   sendCoachPasswordResetEmail,
 } from "../lib/email.js"
 import { randomBytes } from "node:crypto"
-import { getSettings, clampDays, daysFromNow } from "../lib/settings.js"
+import { getSettings, clampDays, clampDaysOrUnlimited, daysFromNow, daysFromNowOrNull } from "../lib/settings.js"
 import { supervisorRecipient } from "../lib/notify.js"
 import { normalizeEmail } from "../lib/normalizeEmail.js"
 import { getCoachAccess } from "../lib/cohort.js"
@@ -657,7 +657,7 @@ supervisor.post("/reset-requests/:id/approve", async (c) => {
       data: {
         completedAt: null,
         // Re-open the magic-link window so the coachee can retake it.
-        ...(hasWindow ? { completeBy: daysFromNow((await getSettings()).testCompleteDays) } : {}),
+        ...(hasWindow ? { completeBy: daysFromNowOrNull((await getSettings()).testCompleteDays) } : {}),
       },
     }),
     prisma.testResetRequest.update({
@@ -710,7 +710,7 @@ supervisor.post("/assignments/:id/reset-direct", async (c) => {
         completedAt: null,
         accessRevokedAt: null,
         // Re-open the magic-link window so the coachee can retake it.
-        ...(hasWindow ? { completeBy: daysFromNow((await getSettings()).testCompleteDays) } : {}),
+        ...(hasWindow ? { completeBy: daysFromNowOrNull((await getSettings()).testCompleteDays) } : {}),
       },
     }),
   ])
@@ -2074,8 +2074,11 @@ supervisor.put("/settings", async (c) => {
     raw === undefined ? fallback : Boolean(raw)
 
   const data = {
-    testCompleteDays: clampDays(body.testCompleteDays ?? current.testCompleteDays, current.testCompleteDays),
-    testResultsDays: clampDays(body.testResultsDays ?? current.testResultsDays, current.testResultsDays),
+    // 0 = ilimitado for the coachee-facing windows (the test's magic link and
+    // the read-only results link). The signup link still needs a positive
+    // lifetime because its row has a required `expiresAt`.
+    testCompleteDays: clampDaysOrUnlimited(body.testCompleteDays ?? current.testCompleteDays, current.testCompleteDays),
+    testResultsDays: clampDaysOrUnlimited(body.testResultsDays ?? current.testResultsDays, current.testResultsDays),
     signupLinkDays: clampDays(body.signupLinkDays ?? current.signupLinkDays, current.signupLinkDays),
     notifySignupRequest: flag(body.notifySignupRequest, current.notifySignupRequest),
     notifySupervisionRequest: flag(body.notifySupervisionRequest, current.notifySupervisionRequest),

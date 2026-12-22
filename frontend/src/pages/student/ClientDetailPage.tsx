@@ -47,10 +47,17 @@ const TEST_ORDER: { type: string; order: string; indent?: boolean }[] = [
   { type: "PLAN_ACCION", order: "8" },
 ]
 
+/** Human-readable blurb for the magic-link's deadline: "vence el 5/1/2027" or "sin vencimiento". */
+function describeExpiry(completeBy: string | null): string {
+  if (!completeBy) return "El enlace no tiene vencimiento"
+  return `Vence el ${formatShortDate(completeBy)}`
+}
+
 type Assignment = {
   id: string
   test: { id: string; type: string; title: string }
   completedAt: string | null
+  completeBy: string | null
   accessToken: string | null
   mailSentAt: string | null
   response: { responses: Record<string, unknown>; editedAt: string | null } | null
@@ -130,14 +137,21 @@ export default function ClientDetailPage() {
 
     const result = await apiPost<{ assignment: Assignment; link: string }>(`/student/clients/${id}/assign`, { testId: test.id })
     await refreshClient()
-    toast({ title: "Test asignado", description: `Enlace: ${result.link}` })
+    toast({
+      title: "Test asignado",
+      description: `${describeExpiry(result.assignment.completeBy)}. Mail enviado a la coachee.`,
+    })
   }
 
   async function handleResend(assignmentId: string) {
-    const result = await apiPost<{ link: string }>(`/student/assignments/${assignmentId}/resend`, {})
-    toast({ title: "Enlace regenerado", description: result.link })
+    const result = await apiPost<{ link: string; completeBy: string | null }>(`/student/assignments/${assignmentId}/resend`, {})
+    toast({
+      title: "Enlace regenerado",
+      description: `${describeExpiry(result.completeBy)}. Copiado al portapapeles.`,
+    })
     // Copy to clipboard
     navigator.clipboard.writeText(result.link).catch(() => {})
+    await refreshClient()
   }
 
   async function handleSendSupervision() {
@@ -166,10 +180,13 @@ export default function ClientDetailPage() {
     setResetSubmitting(false)
   }
 
-  function copyLink(token: string) {
-    const link = `${window.location.origin}/t/${token}`
+  function copyLink(assignment: Assignment) {
+    const link = `${window.location.origin}/t/${assignment.accessToken}`
     navigator.clipboard.writeText(link).then(() => {
-      toast({ title: "Enlace copiado" })
+      toast({
+        title: "Enlace copiado",
+        description: describeExpiry(assignment.completeBy),
+      })
     }).catch(() => {})
   }
 
@@ -240,6 +257,11 @@ export default function ClientDetailPage() {
                       <MailCheck className="h-3 w-3" /> Mail enviado
                     </span>
                   )}
+                  {assignment && !assignment.completedAt && (
+                    <span className="text-[0.7rem] text-muted-foreground">
+                      {describeExpiry(assignment.completeBy)}
+                    </span>
+                  )}
                   {resetPending && (
                     <Badge className="bg-red-100 text-red-800 hover:bg-red-100 text-xs">Eliminación solicitada</Badge>
                   )}
@@ -264,7 +286,7 @@ export default function ClientDetailPage() {
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-48">
                           {assignment.accessToken && (
-                            <DropdownMenuItem onSelect={() => copyLink(assignment.accessToken!)}>
+                            <DropdownMenuItem onSelect={() => copyLink(assignment)}>
                               <Copy className="h-4 w-4" /> Copiar enlace
                             </DropdownMenuItem>
                           )}

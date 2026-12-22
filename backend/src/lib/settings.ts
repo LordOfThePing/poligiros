@@ -54,8 +54,27 @@ export function clampDays(value: unknown, fallback: number): number {
   return Math.min(3650, Math.max(1, Math.round(n)))
 }
 
+/**
+ * Like {@link clampDays} but also admits 0 as a legitimate value meaning
+ * "unlimited" — used for the test-complete / test-results windows the
+ * supervisor can switch off.
+ */
+export function clampDaysOrUnlimited(value: unknown, fallback: number): number {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return fallback
+  const rounded = Math.round(n)
+  if (rounded <= 0) return 0
+  return Math.min(3650, rounded)
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 export function daysFromNow(days: number, from: Date = new Date()): Date {
   return new Date(from.getTime() + days * DAY_MS)
+}
+
+/** 0 days → null (ilimitado); any positive number → the matching Date. */
+export function daysFromNowOrNull(days: number, from: Date = new Date()): Date | null {
+  if (!Number.isFinite(days) || days <= 0) return null
+  return daysFromNow(days, from)
 }
