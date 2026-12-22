@@ -67,13 +67,6 @@ Checklist de pendientes para ir tackleando. Borrar este archivo cuando se vacíe
       - Coachees de coaches del pool: NO se cobra por la app; se arregla por
         separado entre coach y coachee.
 
-## En curso
-
-- [ ] **Configuración: pestañas y link ilimitado.** Mostrar el vencimiento en
-      el link que el coach genera para cada test. Permitir a la supervisora
-      editar esos tiempos (incluso ponerlos ilimitados) y separar Configuración
-      en tabs: Mi usuario, Cursos, Coach/coachees.
-
 ## Pendientes previos
 
 - [ ] Planes para coaches: gratis el primer mes, pago después
